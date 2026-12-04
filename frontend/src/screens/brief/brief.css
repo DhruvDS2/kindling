@@ -83,4 +83,5 @@
 .brief-run__label { color: var(--text-tertiary); }
 .brief-run__when { color: var(--text-primary); }
 .brief-run__fail { color: var(--status-risk-fg); }
+.brief-run__demo { color: var(--text-tertiary); }
 .brief-run > :last-child { margin-left: auto; }

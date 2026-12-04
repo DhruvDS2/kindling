@@ -117,7 +117,7 @@
   --size-toast: 360px;
   --size-search: 240px;
   --size-row-actions: 288px;   /* reserved width when row actions don't float */
-  --size-content: 1200px;
+  --size-content: 1320px;      /* fills a 1600px window: 1600 − sidebar 200 − 2 × 40 gutters */
 
   /* ── Radius: small; tables and panels mostly square ─────────────────── */
   --radius-0: 0;

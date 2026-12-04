@@ -68,9 +68,9 @@ export const byPqlRank = (a: PqlRankKey, b: PqlRankKey) =>
   b.pql_score - a.pql_score || b.student_sessions - a.student_sessions
   || (a.school_id < b.school_id ? -1 : a.school_id > b.school_id ? 1 : 0);
 
-/** "Independent · Fresno, CA" or "District · Maple USD · Fresno, CA". */
+/** "Independent · Fresno, CA" or "Maple USD · Fresno, CA" (a district's name already says it's a district). */
 export function place(s: { type: 'district' | 'independent'; district: string | null; city: string; state: string }) {
-  return [s.type === 'district' ? 'District' : 'Independent', s.district, `${s.city}, ${s.state}`].filter(Boolean).join(' · ');
+  return [s.district ?? (s.type === 'district' ? 'District' : 'Independent'), `${s.city}, ${s.state}`].join(' · ');
 }
 
 export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;

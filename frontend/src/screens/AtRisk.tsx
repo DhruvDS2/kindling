@@ -66,7 +66,7 @@ function AtRiskScreen({ schoolId, onSelectSchool }: Props) {
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const base = (filter === 'risk' ? atRisk : ranked).filter(s => !needle
-      || [s.name, s.contact_name, s.contact_email, place(s)].some(v => v.toLowerCase().includes(needle)));
+      || [s.name, s.contact_name, s.contact_email, s.type, place(s)].some(v => v.toLowerCase().includes(needle)));
     const col = columns.find(c => c.id === sort.columnId);
     if (!col?.sortValue) return base;
     const dir = sort.direction === 'asc' ? 1 : -1;

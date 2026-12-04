@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Nav, SegmentedControl, Skeleton, useCountThrough, type NavGroup } from '../design';
 import { fetchAutomationsLog } from '../api';
 import { useStats } from '../asOf';
-import { type Screen, PAGE_TITLES, isScreen, parseDay } from '../nav';
+import { type Screen, DEMO_ALERTS, PAGE_TITLES, isScreen, parseDay } from '../nav';
 import type { AutomationRun } from '../types';
 import { preloadScreen } from './screens';
 import { useThemePref, type ThemePref } from './theme';
@@ -56,10 +56,10 @@ export const ShellNav = memo(function ShellNav({ active, onSelect }: { active: S
 function AlertsSent() {
   const { data, isLoading, error } = useQuery<AutomationRun[]>({ queryKey: ['automations'], queryFn: () => fetchAutomationsLog() });
   if (isLoading) return <Skeleton width="80%" height="label" />;
-  if (error) return <p className="kshell-alerts">Alert runs unavailable</p>;
   // The log isn't sorted: the latest run is the greatest run_at (ISO strings sort as dates).
-  const last = (data ?? []).reduce<AutomationRun | null>((a, r) => (!a || r.run_at > a.run_at ? r : a), null);
-  if (!last) return <p className="kshell-alerts">No alerts sent yet (n8n)</p>;
+  const last = error ? null : (data ?? []).reduce<AutomationRun | null>((a, r) => (!a || r.run_at > a.run_at ? r : a), null);
+  // n8n off: the log can't be read (error) or has no runs (empty). Nothing is wrong, so say it quietly.
+  if (!last) return <p className="kshell-alerts k-mono" data-testid="alerts-demo">{DEMO_ALERTS}</p>;
   const day = parseDay(last.run_at);
   const short = day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const full = day.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
