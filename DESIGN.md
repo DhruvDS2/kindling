@@ -170,7 +170,7 @@ Weights: `--weight-regular` 400, `--weight-medium` 500, `--weight-strong` 600 (t
   - icons 12/16; `--size-pill` 20;
   - controls 24/32; `--size-row` 40; `--size-meter` 96 (track 4, tick 12); `--size-ruler` 48;
   - `--size-topbar` 64, `--size-sidebar` 200, `--size-drawer` 640;
-  - `--size-tooltip` 280, `--size-toast` 360, `--size-search` 240, `--size-row-actions` 288, `--size-content` 1200.
+  - `--size-tooltip` 280, `--size-toast` 360, `--size-search` 240, `--size-row-actions` 288, `--size-content` 1320 (fills a 1600px window, so table reasons fit on one line).
 - **Radius:** `--radius-0` 0 (tables, panels, the drawer) · `--radius-1` 2 (bars, ticks) · `--radius-2` 4 (controls, pills, row actions) · `--radius-3` 6 (popovers, toasts). Nothing larger.
 - **Elevation:** one token, `--elevation-popover`, for tooltips and toasts. The drawer has **no shadow**: just a hairline edge and the scrim (Preymaker).
 - **Layers:** `--z-sticky` 2 · `--z-drawer` 40 · `--z-popover` 50 · `--z-toast` 60.

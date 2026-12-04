@@ -4,9 +4,9 @@ import type { HealthScore, ReasonDetail } from '../../types';
 import { NumberFlow, ScoreMeter, StatusPill, TruncatedText, statusTone, type Column } from '../../design';
 import { fmtDay } from '../../nav';
 
+/** "Independent · Fresno, CA" or "Maple USD · Fresno, CA" (a district's name already says it's a district). */
 export function place(s: HealthScore) {
-  const kind = s.type === 'district' ? 'District' : 'Independent';
-  return [kind, s.district, `${s.city}, ${s.state}`].filter(Boolean).join(' · ');
+  return [s.district ?? (s.type === 'district' ? 'District' : 'Independent'), `${s.city}, ${s.state}`].join(' · ');
 }
 
 /** The API's top reasons (in its order), each with the points it earned out of the most possible. */

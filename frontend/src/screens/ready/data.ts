@@ -62,9 +62,9 @@ export function useNewThisWeek<T extends { school_id: string }>(
 export const isReady = (s: { status: string }) => s.status === 'Ready';
 export const isAtRisk = (s: { status: string }) => s.status === 'At risk';
 
-/** "Independent · Fresno, CA" or "District · Maple USD · Fresno, CA". */
+/** "Independent · Fresno, CA" or "Maple USD · Fresno, CA" (a district's name already says it's a district). */
 export function place(s: { type: 'district' | 'independent'; district: string | null; city: string; state: string }) {
-  return [s.type === 'district' ? 'District' : 'Independent', s.district, `${s.city}, ${s.state}`].filter(Boolean).join(' · ');
+  return [s.district ?? (s.type === 'district' ? 'District' : 'Independent'), `${s.city}, ${s.state}`].join(' · ');
 }
 
 export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
