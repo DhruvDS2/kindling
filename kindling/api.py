@@ -923,6 +923,10 @@ def prospects_top10(as_of: Optional[str] = Query(None)):
 
 @app.get("/automations/log")
 def automations_log():
+    # `make demo` runs with n8n off: report no real runs so the UI shows "demo mode · alerts simulated"
+    # instead of the committed log's real-world dates next to the simulated demo date.
+    if os.environ.get("KINDLING_ALERTS") == "simulated":
+        return JSONResponse({"runs": [], "last_run": None, "simulated": True})
     if not _RUN_LOG.exists():
         return JSONResponse({"runs": [], "last_run": None})
     try:

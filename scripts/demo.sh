@@ -38,6 +38,8 @@ done
 # Nothing real gets sent while recording. Empty (not unset), so load_dotenv() can't refill them from .env.
 # The demo path never reads ANTHROPIC_API_KEY (only the cloud n8n workflow calls Claude); blank it too.
 export N8N_NOTIFY_WEBHOOK= SLACK_WEBHOOK_SALES= SLACK_WEBHOOK_CS= ANTHROPIC_API_KEY=
+# n8n is off for the demo: /automations/log answers "simulated", so the UI shows "demo mode · alerts simulated".
+export KINDLING_ALERTS=simulated
 
 if [ ! -f data/kindling.duckdb ]; then
   step "Building data/kindling.duckdb"
