@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { fetchAutomationsLog } from '../../api';
 import { Button, Skeleton, fmtWeek, icons } from '../../design';
+import { DEMO_ALERTS } from '../../nav';
 import type { AutomationRun } from '../../types';
 import { plural } from '../ready/data';
 
@@ -20,11 +21,6 @@ export function LastRun({ onOpen }: { onOpen: () => void }) {
       <span className="brief-run__label">Last alert run</span>
       {q.isLoading ? (
         <Skeleton width="40%" />
-      ) : q.error && !q.data ? (
-        <>
-          <span>Couldn't read the alert log: {(q.error as Error).message}</span>
-          <Button variant="quiet" size="sm" onClick={() => void q.refetch()} loading={q.isFetching}>Try again</Button>
-        </>
       ) : run ? (
         <>
           <span className="brief-run__when k-num" data-testid="last-run-date">{fmtWeek(run.run_at)}</span>
@@ -36,7 +32,8 @@ export function LastRun({ onOpen }: { onOpen: () => void }) {
           {run.status === 'failed' && <span className="brief-run__fail">Failed</span>}
         </>
       ) : (
-        <span>No alerts have gone out yet. They start when the n8n workflow runs.</span>
+        // n8n off: the log can't be read or has no runs. Not an error for the rep, so one quiet label.
+        <span className="k-mono brief-run__demo" data-testid="last-run-demo">{DEMO_ALERTS}</span>
       )}
       <Button variant="quiet" size="sm" iconAfter={<icons.ArrowRight small />} onClick={onOpen}>Automations</Button>
     </div>

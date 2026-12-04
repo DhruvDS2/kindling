@@ -34,6 +34,9 @@ export function isScreen(s: string | null | undefined): s is Screen {
   return !!s && (SCREENS as string[]).includes(s);
 }
 
+/** Shown in place of the n8n run log when n8n is off (the log errors or is empty). */
+export const DEMO_ALERTS = 'demo mode · alerts simulated';
+
 /** The page title in the top bar, shown at display size. */
 export const PAGE_TITLES: Record<Screen, string> = {
   brief: 'Monday brief',
