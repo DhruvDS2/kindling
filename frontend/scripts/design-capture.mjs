@@ -4,15 +4,15 @@
 //   - long tasks during transitions (PerformanceObserver 'longtask')
 //   - reduced motion: fades only (opacity/color), no transform, clip-path, size or position animation
 // Needs the API and `npm run dev` running. Every non-GET request is blocked, so nothing is ever sent.
-// Env: UI_URL (http://localhost:5173), API_URL (http://localhost:8000), OUT (../../docs/design).
+// Env: UI_URL (http://localhost:4200), API_URL (http://localhost:8200), OUT (../../docs/design).
 import { chromium } from 'playwright';
 import { mkdirSync, renameSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const UI = process.env.UI_URL ?? 'http://localhost:5173';
-const API = process.env.API_URL ?? 'http://localhost:8000';
+const UI = process.env.UI_URL ?? 'http://localhost:4200';
+const API = process.env.API_URL ?? 'http://localhost:8200';
 const OUT = resolve(here, process.env.OUT ?? '../../docs/design');
 const AFTER = resolve(OUT, 'after'), VIDEOS = resolve(OUT, 'videos'), TMP = resolve(OUT, '.video-tmp');
 for (const d of [AFTER, VIDEOS, TMP]) mkdirSync(d, { recursive: true });

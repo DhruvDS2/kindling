@@ -1,9 +1,9 @@
 // Screenshot every screen of the console with Playwright, and fail on console errors
 // or failed API calls. Needs the API and the UI running:
-//   uvicorn kindling.api:app --port 8000      (repo root)
+//   uvicorn kindling.api:app --port 8200      (repo root)
 //   npm run dev                                (frontend/)
 //   npm run screenshots                        (frontend/)
-// Env: UI_URL (http://localhost:5173), API_URL (http://localhost:8000),
+// Env: UI_URL (http://localhost:4200), API_URL (http://localhost:8200),
 //      OUT (../docs/gates/screens), PREFIX (ui), AS_OF (demo date from /meta).
 // Uses your installed Google Chrome (channel "chrome"), so no browser download is needed.
 import { chromium } from 'playwright';
@@ -12,8 +12,8 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const UI = process.env.UI_URL ?? 'http://localhost:5173';
-const API = process.env.API_URL ?? 'http://localhost:8000';
+const UI = process.env.UI_URL ?? 'http://localhost:4200';
+const API = process.env.API_URL ?? 'http://localhost:8200';
 const OUT = resolve(here, process.env.OUT ?? '../../docs/gates/screens');
 const PREFIX = process.env.PREFIX ?? 'ui';
 mkdirSync(OUT, { recursive: true });

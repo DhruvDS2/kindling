@@ -46,7 +46,7 @@ Run all three with `make experiments`.
 
 ## What you get
 
-- **React GTM console** at `localhost:5173` with 7 screens:
+- **React GTM console** at `localhost:4200` with 7 screens:
   - Monday brief — KPI tiles, at-risk watch list, top cold prospects
   - Ready to buy — ranked list with signals, contact info, one-click Slack send
   - At risk — renewal dates, churn signals, one-click CS alert
@@ -55,7 +55,7 @@ Run all three with `make experiments`.
   - Backtest — Kindling vs naive across a full school year
   - Automations — n8n run history
 
-- **FastAPI scoring engine** at `localhost:8000`
+- **FastAPI scoring engine** at `localhost:8200`
 
 - **3 n8n automations** running on schedule in the cloud
 
@@ -103,10 +103,10 @@ The Slack webhook URLs live inside n8n (not in this file) — you'll add them in
 
 ```bash
 python -m kindling.simulate    # builds the database (~1 second)
-uvicorn kindling.api:app --reload --port 8000
+uvicorn kindling.api:app --reload --port 8200
 ```
 
-The API is now running at `http://localhost:8000`. Test it: open `http://localhost:8000/stats` in your browser.
+The API is now running at `http://localhost:8200`. Test it: open `http://localhost:8200/stats` in your browser.
 
 ---
 
@@ -118,9 +118,9 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. You should see the Monday brief, scored as of the pinned demo date (Feb 2, 2026). The date picker at the top moves through the simulated school year (Aug 1, 2025 to Jul 31, 2026); the API rejects dates outside it.
+Open `http://localhost:4200`. You should see the Monday brief, scored as of the pinned demo date (Feb 2, 2026). The date picker at the top moves through the simulated school year (Aug 1, 2025 to Jul 31, 2026); the API rejects dates outside it.
 
-To point the UI at an API on another port: `VITE_API_URL=http://localhost:8001 npm run dev`.
+To point the UI at an API on another port: `VITE_API_URL=http://localhost:8201 npm run dev`.
 
 Screenshot every screen with Playwright (uses your installed Chrome, fails on console errors or failed API calls):
 
@@ -136,7 +136,7 @@ n8n runs in the cloud and can't reach `localhost`. This command creates a tempor
 
 ```bash
 npm install -g localtunnel
-lt --port 8000
+lt --port 8200
 # prints: your url is: https://some-words-here.loca.lt
 ```
 

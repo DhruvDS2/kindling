@@ -23,7 +23,7 @@ dashboard:
 	streamlit run dashboard/app.py
 
 api:
-	uvicorn kindling.api:app --reload
+	uvicorn kindling.api:app --reload --port 8200
 
 test:
 	pytest -q

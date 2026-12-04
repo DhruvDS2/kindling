@@ -1,6 +1,6 @@
 """FastAPI: score endpoints consumed by n8n and the dashboard.
 
-Run:  uvicorn kindling.api:app --reload
+Run:  uvicorn kindling.api:app --reload --port 8200   (or `make api`; `make demo` runs API + UI)
 
 Dates: every as_of must fall inside the simulated year (C.START..C.END), or the
 API answers 400. Leave as_of out to get the pinned demo date (C.DEMO_AS_OF).

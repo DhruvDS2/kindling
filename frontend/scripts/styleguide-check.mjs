@@ -1,5 +1,5 @@
 // Phase 1 gate for the dev-only /__styleguide route (needs `npm run dev`; no API calls are made).
-//   UI_URL=http://localhost:5173 npm run styleguide:check
+//   UI_URL=http://localhost:4200 npm run styleguide:check
 // 1. Full-page screenshots, light and dark → docs/design/styleguide/ (OUT to override).
 // 2. Behavior checks:
 //    - the drawer opens, Esc closes it, pointer events are cleared at once, focus returns;
@@ -14,7 +14,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const UI = process.env.UI_URL ?? 'http://localhost:5173';
+const UI = process.env.UI_URL ?? 'http://localhost:4200';
 const OUT = resolve(here, process.env.OUT ?? '../../docs/design/styleguide');
 mkdirSync(OUT, { recursive: true });
 
