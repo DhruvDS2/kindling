@@ -803,20 +803,22 @@ def pipeline_funnel(n_weeks: int = Query(8)):
     if len(snapshots) >= 2:
         latest_date = snapshots[-1]["as_of"]
         prev_date = snapshots[-2]["as_of"]
+        # A snapshot holds every free school that has signed up and not converted, so a school that
+        # first appears is a new signup ("New") and one that drops out has converted ("Converted").
         moves_df = con.execute("""
-            SELECT curr.school_id, curr.name, curr.as_of,
-                   prev.status AS from_status, curr.status AS to_status
-            FROM pql_snapshots curr
-            JOIN pql_snapshots prev ON curr.school_id = prev.school_id
-            WHERE curr.as_of = CAST(? AS DATE) AND prev.as_of = CAST(? AS DATE)
-              AND curr.status != prev.status
-            ORDER BY to_status DESC, curr.name
+            SELECT school_id, coalesce(curr.name, prev.name) AS name,
+                   coalesce(prev.status, 'New') AS from_status,
+                   coalesce(curr.status, 'Converted') AS to_status
+            FROM (SELECT * FROM pql_snapshots WHERE as_of = CAST(? AS DATE)) curr
+            FULL JOIN (SELECT * FROM pql_snapshots WHERE as_of = CAST(? AS DATE)) prev USING (school_id)
+            WHERE curr.status IS DISTINCT FROM prev.status
+            ORDER BY CASE to_status WHEN 'Converted' THEN 0 WHEN 'Ready' THEN 1 ELSE 2 END, name
         """, [latest_date, prev_date]).df()
         moves = [
             {
                 "school_id": row["school_id"],
                 "name": row["name"],
-                "as_of": str(row["as_of"])[:10],
+                "as_of": latest_date,
                 "from_status": row["from_status"],
                 "to_status": row["to_status"],
             }

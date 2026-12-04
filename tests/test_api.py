@@ -135,13 +135,20 @@ def test_pql_endpoints_use_the_tiebreak():
     assert [slack.index(n) for n in top_ready] == sorted(slack.index(n) for n in top_ready)
 
 
-def test_snapshot_write_is_idempotent(tmp_path):
+def test_demo_snapshots_are_idempotent_and_show_stage_moves(tmp_path, monkeypatch):
     db = tmp_path / "k.duckdb"
     shutil.copy(C.DB_PATH, db)
     con = duckdb.connect(str(db))
     con.execute("DROP TABLE IF EXISTS pql_snapshots")
-    n = snapshots.write(con, C.DEMO_AS_OF)
-    assert n == len(body(api.get_pql(None))["scores"])
-    assert snapshots.write(con, C.DEMO_AS_OF) == n
-    assert con.execute("SELECT count(*) FROM pql_snapshots").fetchone()[0] == n
+    counts = [snapshots.write(con, d) for d in snapshots.DEMO_WEEKS]
+    assert snapshots.write(con, C.DEMO_AS_OF) == counts[-1] == len(body(api.get_pql(None))["scores"])
+    assert con.execute("SELECT count(*) FROM pql_snapshots").fetchone()[0] == sum(counts)
     con.close()
+
+    monkeypatch.setattr(api, "connect", lambda read_only=True: duckdb.connect(str(db), read_only=read_only))
+    f = body(api.pipeline_funnel(8))
+    assert [s["as_of"] for s in f["snapshots"]] == [d.isoformat() for d in snapshots.DEMO_WEEKS]
+    assert f["moves"]                                            # the demo week has moves to show
+    assert {(m["from_status"], m["to_status"]) for m in f["moves"]} <= {
+        ("New", "Not yet"), ("New", "Ready"), ("Not yet", "Ready"), ("Ready", "Not yet"),
+        ("Not yet", "Converted"), ("Ready", "Converted")}
