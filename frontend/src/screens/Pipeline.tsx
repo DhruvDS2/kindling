@@ -184,26 +184,30 @@ export default function Pipeline() {
 
       {snapshots.length > 0 && (
         <section aria-label="Stage moves">
-          <SectionHead
-            title="Stage moves"
-            context={latest && prev ? `Schools that changed stage between the ${fmtDay(prev.as_of)} and ${fmtDay(latest.as_of)} snapshots.` : 'Schools that changed stage between the last two snapshots.'}
-          />
-          <Table
-            aria-label="Stage moves between the last two snapshots"
-            rows={moves}
-            columns={moveColumns}
-            rowKey={m => `${m.school_id}-${m.as_of}`}
-            rowLabel={m => m.name}
-            empty={
-              <EmptyState>
-                {snapshots.length < 2
-                  ? 'Stage moves show up once a second snapshot is saved.'
-                  : 'No school changed stage between the last two snapshots.'}
-              </EmptyState>
-            }
-          />
+          {/* With no moves there's nothing to tabulate: one quiet sentence instead of an empty table. */}
+          <SectionHead title="Stage moves" context={movesContext(latest, prev, moves.length)} />
+          {moves.length > 0 && (
+            <Table
+              aria-label="Stage moves between the last two snapshots"
+              rows={moves}
+              columns={moveColumns}
+              rowKey={m => `${m.school_id}-${m.as_of}`}
+              rowLabel={m => m.name}
+            />
+          )}
         </section>
       )}
     </div>
   );
+}
+
+/** The Stage moves line: what the table shows, or why it's empty. */
+function movesContext(latest: FunnelSnapshot | null, prev: FunnelSnapshot | null, moves: number): string {
+  if (!latest || !prev) return 'Stage moves show up once a second snapshot is saved.';
+  const span = `the ${fmtDay(prev.as_of)} and ${fmtDay(latest.as_of)} snapshots`;
+  if (moves > 0) return `Schools that changed stage between ${span}.`;
+  // Ready can still change with no moves: schools join the free list (sign-ups) or leave it (conversions).
+  return latest.ready === prev.ready
+    ? `No school changed stage between ${span}.`
+    : `No school changed stage between ${span}. The change in Ready is schools joining or leaving the free list.`;
 }
