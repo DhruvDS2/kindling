@@ -101,6 +101,8 @@ The Slack webhook URLs live inside n8n (not in this file) — you'll add them in
 
 ### Step 3 — Generate data and start the backend
 
+> **Just want to see it?** `make demo` builds the data if it's missing, saves the Pipeline's weekly snapshots (Jan 5 to Feb 2, 2026), builds the UI and runs the API on `localhost:8200` and the UI on `localhost:4200` with the Slack/n8n webhooks blanked, so nothing is sent. Ctrl-C stops both; `make demo-stop` frees the two ports. Other ports: `make demo API_PORT=8210 UI_PORT=4210`.
+
 ```bash
 python -m kindling.simulate    # builds the database (~1 second)
 uvicorn kindling.api:app --reload --port 8200
