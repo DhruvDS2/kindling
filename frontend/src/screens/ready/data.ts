@@ -62,6 +62,12 @@ export function useNewThisWeek<T extends { school_id: string }>(
 export const isReady = (s: { status: string }) => s.status === 'Ready';
 export const isAtRisk = (s: { status: string }) => s.status === 'At risk';
 
+/** The API's PQL order (kindling/pql.py rank): score, then student sessions, then school_id. */
+type PqlRankKey = { pql_score: number; student_sessions: number; school_id: string };
+export const byPqlRank = (a: PqlRankKey, b: PqlRankKey) =>
+  b.pql_score - a.pql_score || b.student_sessions - a.student_sessions
+  || (a.school_id < b.school_id ? -1 : a.school_id > b.school_id ? 1 : 0);
+
 /** "Independent · Fresno, CA" or "District · Maple USD · Fresno, CA". */
 export function place(s: { type: 'district' | 'independent'; district: string | null; city: string; state: string }) {
   return [s.type === 'district' ? 'District' : 'Independent', s.district, `${s.city}, ${s.state}`].filter(Boolean).join(' · ');

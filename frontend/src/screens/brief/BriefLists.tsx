@@ -3,7 +3,7 @@ import {
   Button, EmptyState, ErrorState, ScoreMeter, Table, TruncatedText, fmtShort, icons, type Column,
 } from '../../design';
 import type { HealthScore, Meta, PqlScore } from '../../types';
-import { isAtRisk, isReady, plural, useHealthAt, useNewThisWeek, usePqlAt, usd, weekBefore } from '../ready/data';
+import { byPqlRank, isAtRisk, isReady, plural, useHealthAt, useNewThisWeek, usePqlAt, usd, weekBefore } from '../ready/data';
 import { ReasonsInline } from '../ready/Reasons';
 
 /** Rows per list on the brief. Layout only: the counts and the rows come from the API. */
@@ -55,7 +55,7 @@ export function ReadyTop({ asOf, meta, definition, onOpen, onAll }: {
   const prevQ = usePqlAt(prevDay);
   const isNew = useNewThisWeek(q.data, prevQ.data, !q.isPlaceholderData && !prevQ.isPlaceholderData, isReady);
 
-  const ready = useMemo(() => (q.data ?? []).filter(isReady).sort((a, b) => b.pql_score - a.pql_score), [q.data]);
+  const ready = useMemo(() => (q.data ?? []).filter(isReady).sort(byPqlRank), [q.data]);
   const rows = ready.slice(0, TOP);
 
   const columns = useMemo<Column<PqlScore>[]>(() => [

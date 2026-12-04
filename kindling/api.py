@@ -39,7 +39,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from kindling import config as C, health, pql
+from kindling import config as C, health, pql, snapshots
 from kindling.features import account_features, connect
 
 try:
@@ -152,7 +152,7 @@ def _health_row(r, as_of: date) -> dict:
 def _scored_pql(as_of: date) -> list[dict]:
     con = connect()
     feats = account_features(con, [as_of], mode="school_days")
-    scored = pql.score(feats).sort_values("pql_score", ascending=False)
+    scored = pql.rank(pql.score(feats))
     return [_pql_row(r, as_of) for _, r in scored.iterrows()]
 
 
@@ -726,37 +726,12 @@ def outreach_stale(days: int = Query(14)):
 
 # ---------- pipeline snapshots ----------
 
-_SNAPSHOT_DDL = """
-CREATE TABLE IF NOT EXISTS pql_snapshots (
-    as_of     DATE NOT NULL,
-    school_id TEXT NOT NULL,
-    name      TEXT NOT NULL,
-    pql_score INT  NOT NULL,
-    status    TEXT NOT NULL,
-    PRIMARY KEY (as_of, school_id)
-)
-"""
-
-
 @app.post("/snapshot/pql")
 def snapshot_pql(as_of: Optional[str] = Query(None)):
     """Score all free schools for as_of and persist to pql_snapshots (idempotent)."""
     d = _parse_date(as_of)
-    # Use a single read-write connection so account_features and the INSERT share one handle
-    con = connect(read_only=False)
-    feats = account_features(con, [d], mode="school_days")
-    scored = pql.score(feats).sort_values("pql_score", ascending=False)
-
-    con.execute(_SNAPSHOT_DDL)
-    con.execute("DELETE FROM pql_snapshots WHERE as_of = CAST(? AS DATE)", [d])
-    rows = [
-        (d, row.school_id, row["name"], int(row.pql_score), row.status)
-        for _, row in scored.iterrows()
-    ]
-    con.executemany("INSERT INTO pql_snapshots VALUES (?, ?, ?, ?, ?)", rows)
-    con.close()
-
-    return JSONResponse({"ok": True, "as_of": str(d), "count": len(rows)})
+    count = snapshots.seed([d])[d]
+    return JSONResponse({"ok": True, "as_of": str(d), "count": count})
 
 
 @app.get("/snapshot/pql/schools")
@@ -784,7 +759,8 @@ def snapshot_pql_schools(as_of: Optional[str] = Query(None), status: Optional[st
     if status:
         query += " AND status = ?"
         params.append(status)
-    query += " ORDER BY pql_score DESC"
+    # Snapshots keep no student_sessions, so equal scores fall back to school_id alone.
+    query += " ORDER BY pql_score DESC, school_id"
 
     df = con.execute(query, params).df()
     con.close()
