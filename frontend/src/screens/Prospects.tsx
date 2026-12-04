@@ -4,6 +4,7 @@ import { fetchPql, fetchTop10Prospects, notifySlack, type ProspectSignal, type T
 import { useAsOf } from '../asOf';
 import { fmtDay } from '../nav';
 import type { PqlScore } from '../types';
+import { byPqlRank } from './ready/data';
 import {
   Button, EmptyState, ErrorState, NumberFlow, Skeleton, Table, Tooltip, TruncatedText,
   addWeeks, fmtShort, useToast, type Column, type RowAction, type TableDivider,
@@ -221,7 +222,7 @@ function ProspectsView() {
     const pool = [...pql.data].sort((a, b) => a.pql_score - b.pql_score).slice(0, top.data.total_prospects);
     const inTop = new Set(top.data.top10.map(p => p.school_id));
     const others = pool.filter(s => !inTop.has(s.school_id));
-    const some = others.filter(s => s.pql_score > 0).sort((a, b) => b.pql_score - a.pql_score || a.name.localeCompare(b.name));
+    const some = others.filter(s => s.pql_score > 0).sort(byPqlRank);
     const none = others.filter(s => s.pql_score === 0).sort((a, b) => a.name.localeCompare(b.name));
     return { rows: [...some, ...none], some, none };
   }, [pql.data, top.data]);

@@ -8,7 +8,7 @@ import {
 } from '../design';
 import { DrawerListContext } from '../drawerList';
 import type { PqlScore } from '../types';
-import { isReady, place, useNewThisWeek, usePqlAt, weekBefore } from './ready/data';
+import { byPqlRank, isReady, place, useNewThisWeek, usePqlAt, weekBefore } from './ready/data';
 import { ReasonsInline } from './ready/Reasons';
 import { EnsureToasts } from './ready/toasts';
 import './ready/ready.css';
@@ -74,7 +74,7 @@ function ReadyScreen({ schoolId, onSelectSchool }: Props) {
   const newSinceLastWeek = useNewThisWeek(data, shown.prev, !shown.placeholder && !shown.prevPlaceholder, isReady);
   const newThisWeek = prevDay ? newSinceLastWeek : NONE;
 
-  const ranked = useMemo(() => [...(data ?? [])].sort((a, b) => b.pql_score - a.pql_score), [data]);
+  const ranked = useMemo(() => [...(data ?? [])].sort(byPqlRank), [data]);
   const rank = useMemo(() => new Map(ranked.map((s, i) => [s.school_id, i + 1])), [ranked]);
   const ready = useMemo(() => ranked.filter(isReady), [ranked]);
   const selected = schoolId ? data?.find(s => s.school_id === schoolId) ?? null : null;

@@ -184,7 +184,7 @@ def load_scores(as_of_str: str):
     d = date.fromisoformat(as_of_str)
     con = connect()
     feats = account_features(con, [d], mode="school_days")
-    pql_df = pql.score(feats).sort_values("pql_score", ascending=False).reset_index(drop=True)
+    pql_df = pql.rank(pql.score(feats)).reset_index(drop=True)
     h_df = health.score(feats).sort_values("health_score").reset_index(drop=True)
     h_df["days_to_renewal"] = (
         pd.to_datetime(h_df.renewal_date) - pd.to_datetime(h_df.as_of)

@@ -1,6 +1,6 @@
 """FastAPI: score endpoints consumed by n8n and the dashboard.
 
-Run:  uvicorn kindling.api:app --reload
+Run:  uvicorn kindling.api:app --reload --port 8200   (or `make api`; `make demo` runs API + UI)
 
 Dates: every as_of must fall inside the simulated year (C.START..C.END), or the
 API answers 400. Leave as_of out to get the pinned demo date (C.DEMO_AS_OF).
@@ -39,7 +39,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from kindling import config as C, health, pql
+from kindling import config as C, health, pql, snapshots
 from kindling.features import account_features, connect
 
 try:
@@ -152,7 +152,7 @@ def _health_row(r, as_of: date) -> dict:
 def _scored_pql(as_of: date) -> list[dict]:
     con = connect()
     feats = account_features(con, [as_of], mode="school_days")
-    scored = pql.score(feats).sort_values("pql_score", ascending=False)
+    scored = pql.rank(pql.score(feats))
     return [_pql_row(r, as_of) for _, r in scored.iterrows()]
 
 
@@ -726,37 +726,12 @@ def outreach_stale(days: int = Query(14)):
 
 # ---------- pipeline snapshots ----------
 
-_SNAPSHOT_DDL = """
-CREATE TABLE IF NOT EXISTS pql_snapshots (
-    as_of     DATE NOT NULL,
-    school_id TEXT NOT NULL,
-    name      TEXT NOT NULL,
-    pql_score INT  NOT NULL,
-    status    TEXT NOT NULL,
-    PRIMARY KEY (as_of, school_id)
-)
-"""
-
-
 @app.post("/snapshot/pql")
 def snapshot_pql(as_of: Optional[str] = Query(None)):
     """Score all free schools for as_of and persist to pql_snapshots (idempotent)."""
     d = _parse_date(as_of)
-    # Use a single read-write connection so account_features and the INSERT share one handle
-    con = connect(read_only=False)
-    feats = account_features(con, [d], mode="school_days")
-    scored = pql.score(feats).sort_values("pql_score", ascending=False)
-
-    con.execute(_SNAPSHOT_DDL)
-    con.execute("DELETE FROM pql_snapshots WHERE as_of = CAST(? AS DATE)", [d])
-    rows = [
-        (d, row.school_id, row["name"], int(row.pql_score), row.status)
-        for _, row in scored.iterrows()
-    ]
-    con.executemany("INSERT INTO pql_snapshots VALUES (?, ?, ?, ?, ?)", rows)
-    con.close()
-
-    return JSONResponse({"ok": True, "as_of": str(d), "count": len(rows)})
+    count = snapshots.seed([d])[d]
+    return JSONResponse({"ok": True, "as_of": str(d), "count": count})
 
 
 @app.get("/snapshot/pql/schools")
@@ -784,7 +759,8 @@ def snapshot_pql_schools(as_of: Optional[str] = Query(None), status: Optional[st
     if status:
         query += " AND status = ?"
         params.append(status)
-    query += " ORDER BY pql_score DESC"
+    # Snapshots keep no student_sessions, so equal scores fall back to school_id alone.
+    query += " ORDER BY pql_score DESC, school_id"
 
     df = con.execute(query, params).df()
     con.close()
@@ -827,20 +803,22 @@ def pipeline_funnel(n_weeks: int = Query(8)):
     if len(snapshots) >= 2:
         latest_date = snapshots[-1]["as_of"]
         prev_date = snapshots[-2]["as_of"]
+        # A snapshot holds every free school that has signed up and not converted, so a school that
+        # first appears is a new signup ("New") and one that drops out has converted ("Converted").
         moves_df = con.execute("""
-            SELECT curr.school_id, curr.name, curr.as_of,
-                   prev.status AS from_status, curr.status AS to_status
-            FROM pql_snapshots curr
-            JOIN pql_snapshots prev ON curr.school_id = prev.school_id
-            WHERE curr.as_of = CAST(? AS DATE) AND prev.as_of = CAST(? AS DATE)
-              AND curr.status != prev.status
-            ORDER BY to_status DESC, curr.name
+            SELECT school_id, coalesce(curr.name, prev.name) AS name,
+                   coalesce(prev.status, 'New') AS from_status,
+                   coalesce(curr.status, 'Converted') AS to_status
+            FROM (SELECT * FROM pql_snapshots WHERE as_of = CAST(? AS DATE)) curr
+            FULL JOIN (SELECT * FROM pql_snapshots WHERE as_of = CAST(? AS DATE)) prev USING (school_id)
+            WHERE curr.status IS DISTINCT FROM prev.status
+            ORDER BY CASE to_status WHEN 'Converted' THEN 0 WHEN 'Ready' THEN 1 ELSE 2 END, name
         """, [latest_date, prev_date]).df()
         moves = [
             {
                 "school_id": row["school_id"],
                 "name": row["name"],
-                "as_of": str(row["as_of"])[:10],
+                "as_of": latest_date,
                 "from_status": row["from_status"],
                 "to_status": row["to_status"],
             }

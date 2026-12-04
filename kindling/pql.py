@@ -80,6 +80,13 @@ def score(features: pd.DataFrame, admin_threshold: int | None = None) -> pd.Data
     return df
 
 
+def rank(scored: pd.DataFrame) -> pd.DataFrame:
+    """The one PQL ranking: highest score first; equal scores go to the school whose students
+    used it more (student_sessions), then school_id so the order never depends on row order."""
+    return scored.sort_values(["pql_score", "student_sessions", "school_id"],
+                              ascending=[False, False, True])
+
+
 def naive_activation(features: pd.DataFrame) -> pd.DataFrame:
     """Baseline most teams start with: flag any free school that built 5+ tutors in the window."""
     df = features[(features.plan_at_start == "free")

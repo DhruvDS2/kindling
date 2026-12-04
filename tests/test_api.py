@@ -3,12 +3,15 @@
 Endpoints are plain functions, so they are called directly (no HTTP client needed).
 """
 import json
+import shutil
 from datetime import date
 
+import duckdb
+import pandas as pd
 import pytest
 from fastapi import HTTPException
 
-from kindling import api, config as C, health
+from kindling import api, config as C, health, pql, snapshots
 
 
 def body(resp):
@@ -108,3 +111,44 @@ def test_calendar_breaks_match_config():
         (a.isoformat(), b.isoformat()) for a, b in C.BREAKS]
     with pytest.raises(HTTPException):
         api.get_calendar("nowhere")
+
+
+# ---------- one PQL ranking: equal scores never come back in arbitrary order ----------
+
+def test_pql_rank_breaks_ties_by_student_sessions_then_school_id():
+    df = pd.DataFrame({"school_id": ["s3", "s1", "s2", "s4"],
+                       "pql_score": [50, 50, 50, 80],
+                       "student_sessions": [10, 10, 40, 0]})
+    want = ["s4", "s2", "s1", "s3"]
+    assert list(pql.rank(df).school_id) == want
+    assert list(pql.rank(df.iloc[::-1]).school_id) == want      # input order never matters
+
+
+def test_pql_endpoints_use_the_tiebreak():
+    d = C.DEMO_AS_OF.isoformat()
+    rows = body(api.get_pql(d))["scores"]
+    assert len({r["pql_score"] for r in rows}) < len(rows)       # the demo week has ties to break
+    keys = [(-r["pql_score"], -r["student_sessions"], r["school_id"]) for r in rows]
+    assert keys == sorted(keys)
+    top_ready = [r["name"] for r in rows if r["status"] == "Ready"][:api.TOP_N_SLACK]
+    slack = json.dumps(body(api.slack_pql(d)), ensure_ascii=False)
+    assert [slack.index(n) for n in top_ready] == sorted(slack.index(n) for n in top_ready)
+
+
+def test_demo_snapshots_are_idempotent_and_show_stage_moves(tmp_path, monkeypatch):
+    db = tmp_path / "k.duckdb"
+    shutil.copy(C.DB_PATH, db)
+    con = duckdb.connect(str(db))
+    con.execute("DROP TABLE IF EXISTS pql_snapshots")
+    counts = [snapshots.write(con, d) for d in snapshots.DEMO_WEEKS]
+    assert snapshots.write(con, C.DEMO_AS_OF) == counts[-1] == len(body(api.get_pql(None))["scores"])
+    assert con.execute("SELECT count(*) FROM pql_snapshots").fetchone()[0] == sum(counts)
+    con.close()
+
+    monkeypatch.setattr(api, "connect", lambda read_only=True: duckdb.connect(str(db), read_only=read_only))
+    f = body(api.pipeline_funnel(8))
+    assert [s["as_of"] for s in f["snapshots"]] == [d.isoformat() for d in snapshots.DEMO_WEEKS]
+    assert f["moves"]                                            # the demo week has moves to show
+    assert {(m["from_status"], m["to_status"]) for m in f["moves"]} <= {
+        ("New", "Not yet"), ("New", "Ready"), ("Not yet", "Ready"), ("Ready", "Not yet"),
+        ("Not yet", "Converted"), ("Ready", "Converted")}
