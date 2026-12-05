@@ -8,3 +8,6 @@ __pycache__/
 
 # Third-party reference frames from details.so: kept local (public repo). IDs/links live in DESIGN.md.
 docs/design/refs/
+
+# Demo recordings and exported clips (local only)
+demo/

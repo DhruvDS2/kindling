@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(orca orchestration check *)",
+      "Bash(orca orchestration task-list *)",
+      "Bash(orca orchestration task-list)",
+      "Bash(orca orchestration dispatch-show *)",
+      "Bash(orca orchestration run-list *)",
+      "Bash(orca orchestration run-show *)",
+      "Bash(orca orchestration inbox *)",
+      "Bash(orca orchestration worker-show *)",
+      "Bash(orca orchestration worker-read *)",
+      "Bash(orca orchestration worker-list *)",
+      "Bash(orca status *)",
+      "Bash(orca status)",
+      "Bash(orca skills get *)",
+      "Bash(orca terminal list *)",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__claude-in-chrome__read_page"
+    ]
+  }
+}
